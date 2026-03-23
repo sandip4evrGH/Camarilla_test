@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+model User {
+  id                 String             @id @default(uuid())
+  email              String             @unique
+  discordId          String?            @unique @map("discord_id")
+  stripeCustomerId   String?            @map("stripe_customer_id")
+  subscriptionStatus SubscriptionStatus @default(TRIALING) @map("subscription_status")
+  createdAt          DateTime           @default(now()) @map("created_at")
+
+  @@map("users")
+}
+
+model Signal {
+  id           String          @id @default(uuid())
+  assetPair    String          @map("asset_pair")
+  strategyType String          @map("strategy_type")
+  entryPrice   Decimal         @map("entry_price")
+  targetPrice  Decimal         @map("target_price")
+  stopLoss     Decimal         @map("stop_loss")
+  status       SignalStatus    @default(ACTIVE)
+  timestamp    DateTime        @default(now())
+  performance  PerformanceLog?
+
+  @@map("signals")
+}
+
+model PerformanceLog {
+  id            String  @id @default(uuid())
+  signalId      String  @unique @map("signal_id")
+  signal        Signal  @relation(fields: [signalId], references: [id])
+  exitPrice     Decimal @map("exit_price")
+  pnlPercentage Decimal @map("pnl_percentage")
+  isWin         Boolean @map("is_win")
+
+  @@map("performance_logs")
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  TRIALING
+}
+
+enum SignalStatus {
+  ACTIVE
+  CLOSED
+  EXPIRED
+}
+
